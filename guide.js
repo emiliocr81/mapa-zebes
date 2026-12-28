@@ -136,18 +136,12 @@ function drawRoute() {
 function drawItems(now) {
   if (!guideOn()) return;
   ctx.save(); ctx.scale(dpr, dpr);
-  const tag = (it, p, r) => { // en el mapa propio no hay dibujo debajo: letra del tipo
-    ctx.beginPath(); ctx.rect(p.x - r, p.y - r, 2 * r, 2 * r);
-    ctx.fillStyle = it.group.c; ctx.fill(); ctx.strokeStyle = '#05070f'; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = '#10131f'; ctx.font = `800 ${r * 1.4}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(it.group.tag, p.x, p.y + 1);
-  };
   if (showItems) for (const it of items) {
     if (it === target || got.has(it.id)) continue;
     const p = toScreen(it.x, it.y);
     if (p.x < -20 || p.y < -20 || p.x > vw + 20 || p.y > vh + 20) continue;
     ctx.beginPath();
-    if (map.schema && view.s > 0.12) tag(it, p, 10); else if (view.s > 0.45) { // de cerca, un marco que no tapa el dibujo
+    if (view.s > 0.45) { // de cerca, un marco que no tapa el dibujo
       const r = 12 * view.s + 3;
       ctx.rect(p.x - r, p.y - r, 2 * r, 2 * r); ctx.strokeStyle = it.group.c; ctx.lineWidth = 2; ctx.stroke();
     } else {
@@ -156,12 +150,11 @@ function drawItems(now) {
     }
   }
   if (target) {
-    const p = toScreen(target.x, target.y), pulse = calm.matches ? 0.4 : (now % 1300) / 1300, r = map.schema ? 21 : 12 * view.s + 8;
+    const p = toScreen(target.x, target.y), pulse = calm.matches ? 0.4 : (now % 1300) / 1300, r = 12 * view.s + 8;
     // Zona del mapa que no tapan la tarjeta ni los botones.
     const land = vh < 500 && vw > vh, m = 26;
     const left = land ? 345 : 0, right = land ? vw - 90 : vw, top = land ? 0 : 60, bottom = land ? vh : vh - $('guide').offsetHeight - 78;
     if (p.x > left && p.x < right && p.y > 0 && p.y < bottom) {
-      if (map.schema) tag(target, p, 12);
       ctx.strokeStyle = target.group.c; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, 7); ctx.stroke();
       ctx.globalAlpha = 1 - pulse;
@@ -191,7 +184,7 @@ function itemAt(x, y) {
 
 /* ---------- guía ---------- */
 function flyToItem(it) {
-  const s = map.schema ? 0.5 : 1.15; // el mapa propio se entiende mejor viendo las salas vecinas
+  const s = 1.15;
   // Deja el objeto en el centro de la zona libre, por encima de la tarjeta.
   const land = vh < 500 && vw > vh, h = $('guide').offsetHeight;
   flyTo(it.x - (land ? 150 / s : 0), it.y + (land ? 0 : h / 2 / s), s);
@@ -291,10 +284,13 @@ function openSearch() {
     el('label', { className: 'toggle' }, 'Mostrar objetos en el mapa', show), count, list);
   $('sheet').classList.add('tall');
 }
-// Los objetos están ubicados sobre el mapa completo: con otro abierto, cambia a ese.
 async function needFullMap() {
-  openMap((await listMaps(db)).find((m) => m.id === 'zebes') || SCHEMA);
-  openSearch();
+  const full = (await listMaps(db)).find((m) => m.id === 'zebes');
+  if (full) { openMap(full); openSearch(); return; }
+  openSheet('Buscar necesita el mapa completo',
+    el('p', {}, (map ? 'Ahora tienes abierto «' + map.name + '» (' + map.w + ' × ' + map.h + '). ' : '') + 'Los objetos están ubicados sobre el mapa completo de Zebes, de 16896 × 14336. Mantén presionado el enlace, elige «Descargar enlace» y después ábrelo aquí.'),
+    el('a', { className: 'btn ghost', href: SITE + KNOWN[0].file, target: '_blank', rel: 'noopener' }, 'Mapa completo (PNG, 14 MB)'),
+    el('button', { className: 'btn', onclick() { $('file').click(); } }, 'Elegir el PNG'));
 }
 function loadGuide() {
   got = new Set(store.get('got', [])); showItems = store.get('showItems', true); solved = null;

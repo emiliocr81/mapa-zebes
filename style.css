@@ -24,7 +24,7 @@ button { cursor: pointer; }
 svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
 #dock svg { width: 23px; height: 23px; }
 
-#welcome, #busy { z-index: 3; position: fixed; inset: 0; overflow: auto; padding: calc(var(--st) + 28px) max(22px, calc(50% - 230px)) calc(var(--sb) + 28px);
+#welcome, #busy { position: fixed; inset: 0; overflow: auto; padding: calc(var(--st) + 28px) max(22px, calc(50% - 230px)) calc(var(--sb) + 28px);
   background: linear-gradient(rgb(51 80 168 / .17) 1px, transparent 1px) 0 0 / 24px 24px, linear-gradient(90deg, rgb(51 80 168 / .17) 1px, transparent 1px) 0 0 / 24px 24px, var(--void); }
 .cells { width: 100%; max-width: 330px; display: block; margin-bottom: 22px; }
 h1 { font-size: 31px; line-height: 1.12; margin: 0 0 12px; letter-spacing: -.02em; text-wrap: balance; }
@@ -35,8 +35,7 @@ h1 { font-size: 31px; line-height: 1.12; margin: 0 0 12px; letter-spacing: -.02e
 .btn.ghost { background: var(--void); color: var(--text); }
 .credit { font-size: 14px; color: var(--dim); }
 a { color: #9fc0ff; }
-#welcomeBack { margin-bottom: 18px; }
-#busy { z-index: 4; display: grid; align-content: center; text-align: center; }
+#busy { display: grid; align-content: center; text-align: center; }
 #busyText { font-size: 22px; font-weight: 700; margin: 0 0 18px; }
 .tanks { display: grid; grid-template-columns: repeat(7, 26px); gap: 6px; justify-content: center; margin-bottom: 20px; }
 .tanks i { height: 26px; border: 2px solid var(--text); background: #111a3b; }
@@ -69,7 +68,7 @@ h2 { font-size: 19px; margin: 0; }
 .field input { width: 100%; min-height: 48px; margin-top: 4px; padding: 0 12px; font-size: 16px; color: var(--text); background: var(--void); border: 1.5px solid #27397a; border-radius: 6px; }
 .toggle { display: flex; justify-content: space-between; align-items: center; min-height: 56px; }
 .toggle input { width: 24px; height: 24px; accent-color: var(--room); }
-#toast { position: fixed; z-index: 5; left: 50%; top: calc(var(--st) + 122px); transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); padding: 10px 16px; background: var(--text); color: #0b1022; border-radius: 6px; font-weight: 600; }
+#toast { position: fixed; z-index: 2; left: 50%; top: calc(var(--st) + 122px); transform: translateX(-50%); width: max-content; max-width: calc(100% - 32px); padding: 10px 16px; background: var(--text); color: #0b1022; border-radius: 6px; font-weight: 600; }
 @media (orientation: landscape) and (max-height: 500px) {
   #dock { left: auto; right: 0; top: 0; padding: calc(var(--st) + 6px) calc(env(safe-area-inset-right, 0px) + 6px) 6px 6px; grid-auto-flow: row; grid-auto-rows: 1fr; border-top: 0; border-left: 1px solid var(--line); width: calc(86px + env(safe-area-inset-right, 0px)); }
   #hud { left: calc(env(safe-area-inset-left, 0px) + 12px); right: calc(98px + env(safe-area-inset-right, 0px)); }

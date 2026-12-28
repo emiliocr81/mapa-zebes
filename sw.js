@@ -1,6 +1,6 @@
 // Red primero, copia guardada si no hay conexión.
-const CACHE = 'mapa-zebes-v4';
-const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'data.js', 'guide.js', 'schema.js', 'db.js', 'worker.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'mapa-zebes-v5';
+const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'data.js', 'guide.js', 'db.js', 'worker.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });

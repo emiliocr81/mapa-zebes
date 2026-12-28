@@ -6,10 +6,6 @@ El mapa completo mide 16.896 × 14.336 píxeles: abierto como imagen ocupa cerca
 
 ## Uso
 
-Abre con un mapa propio, dibujado desde los datos de salas y puertas (`schema.js`). No hay que descargar nada.
-
-Para ver los gráficos del juego, en «Mapas»:
-
 1. Descarga el PNG desde snesmaps.com (mantén presionado el enlace y elige «Descargar enlace»).
 2. Ábrelo en la app con «Elegir el PNG».
 3. Opcional: agrega la app a la pantalla de inicio. Funciona sin conexión.
