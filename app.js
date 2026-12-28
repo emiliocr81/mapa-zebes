@@ -149,6 +149,11 @@ function draw(now) {
   ctx.fillStyle = '#05070f'; ctx.fillRect(0, 0, W, H);
   const ox = W / 2 - view.x * z, oy = H / 2 - view.y * z;
   ctx.fillStyle = '#000'; ctx.fillRect(ox, oy, map.w * z, map.h * z);
+  if (map.schema) paintSchema(ctx, z, ox, oy, W, H, true); else drawTiles(z, ox, oy, W, H);
+  drawRoute(); drawItems(now);
+  for (const p of pins) drawPin(p);
+}
+function drawTiles(z, ox, oy, W, H) {
   const L = Math.min(map.top, Math.max(0, Math.floor(-Math.log2(z) + 0.15)));
   const zl = z * 2 ** L, step = T * zl;
   const cols = Math.ceil(map.w / 2 ** L / T), rows = Math.ceil(map.h / 2 ** L / T);
@@ -170,9 +175,8 @@ function draw(now) {
   const topKey = tileKey(map.id, map.top, 0, 0);
   if (!cache.has(topKey)) wanted.unshift(topKey);
   pump();
-  drawRoute(); drawItems(now);
-  for (const p of pins) drawPin(p);
 }
+const overview = () => (map.schema ? schemaOverview() : cache.get(tileKey(map.id, map.top, 0, 0)));
 function drawAncestor(L, tx, ty, X, Y, zl) {
   for (let A = L + 1; A <= map.top; A++) {
     const f = 2 ** (A - L), b = peek(tileKey(map.id, A, Math.floor(tx / f), Math.floor(ty / f)));
@@ -213,8 +217,8 @@ function drawPin(p) {
 function drawMini() {
   const W = mini.width, H = mini.height, k = W / map.w;
   mctx.fillStyle = '#000'; mctx.fillRect(0, 0, W, H);
-  const b = cache.get(tileKey(map.id, map.top, 0, 0));
-  if (b) { mctx.filter = 'brightness(1.7)'; mctx.drawImage(b, 0, 0, W, H); mctx.filter = 'none'; }
+  const b = overview();
+  if (b) { if (!map.schema) mctx.filter = 'brightness(1.7)'; mctx.drawImage(b, 0, 0, W, H); mctx.filter = 'none'; }
   for (const p of pins) { mctx.fillStyle = KINDS[p.kind].c; mctx.fillRect(p.x * k - 2 * dpr, p.y * k - 2 * dpr, 4 * dpr, 4 * dpr); }
   const a = toMap(0, 0), c = toMap(vw, vh), l = 1.5 * dpr;
   const x0 = Math.max(l / 2, a.x * k), y0 = Math.max(l / 2, a.y * k);
@@ -385,8 +389,8 @@ const sheets = {
   zones() {
     const box = el('div', { className: 'zones' });
     const c = el('canvas', { width: mini.width * 3, height: mini.height * 3 });
-    const b = cache.get(tileKey(map.id, map.top, 0, 0));
-    if (b) { const x = c.getContext('2d'); x.filter = 'brightness(1.6)'; x.drawImage(b, 0, 0, c.width, c.height); }
+    const b = overview();
+    if (b) { const x = c.getContext('2d'); if (!map.schema) x.filter = 'brightness(1.6)'; x.drawImage(b, 0, 0, c.width, c.height); }
     box.append(c);
     for (const z of ZONES) {
       const [x0, y0, x1, y1] = z.r.map((v) => v * 100);
@@ -408,21 +412,24 @@ const sheets = {
       : 'Aún no tienes marcas. Mantén presionado un punto del mapa para guardar un objeto o un lugar al que volver.'), ...list);
   },
   async maps() {
-    const have = await listMaps(db);
+    const have = db ? await listMaps(db) : [];
+    if (!have.some((m) => m.id === 'zebes')) have.unshift(SCHEMA);
     const rows = [];
     for (const m of have) rows.push(el('div', { className: 'row' },
       el('button', { className: 'go', onclick() { closeSheet(); openMap(m); } },
         el('i', { className: 'dot', style: '--c:' + (map && map.id === m.id ? '#e0418f' : '#33457f') }),
-        el('span', {}, m.name, el('small', {}, map && map.id === m.id ? 'Abierto' : 'En este teléfono'))),
-      el('button', { className: 'side', onclick() { confirmDelete(m); } }, 'Borrar')));
-    const missing = KNOWN.filter((k) => !have.some((m) => m.id === k.id)).map((k) => el('div', { className: 'row' },
+        el('span', {}, m.name, el('small', {}, (map && map.id === m.id ? 'Abierto' : 'Listo para abrir') + (m.schema ? ' · dibujado por la app' : '')))),
+      ...(m.schema ? [] : [el('button', { className: 'side', onclick() { confirmDelete(m); } }, 'Borrar')])));
+    const full = have.some((m) => m.id === 'zebes' && !m.schema);
+    const missing = KNOWN.filter((k) => k.id !== 'zebes' && !have.some((m) => m.id === k.id)).map((k) => el('div', { className: 'row' },
       el('a', { className: 'go', href: SITE + k.file, target: '_blank', rel: 'noopener' }, el('span', {}, k.name, el('small', {}, 'PNG de ' + k.size + ' en snesmaps.com')))));
     const wake = el('input', { type: 'checkbox', checked: store.get('awake', false), onchange() { store.set('awake', wake.checked); keepAwake(); } });
     openSheet('Mapas', ...rows,
-      el('button', { className: 'btn', onclick() { $('file').click(); } }, 'Agregar un PNG'),
+      full ? el('button', { className: 'btn', onclick() { $('file').click(); } }, 'Agregar un PNG')
+        : el('button', { className: 'btn', onclick() { closeSheet(); $('welcome').hidden = false; $('welcome').scrollTop = 0; } }, 'Usar los gráficos del juego'),
       ...('wakeLock' in navigator ? [el('label', { className: 'toggle' }, 'Mantener la pantalla encendida', wake)] : []),
       ...(missing.length ? [el('p', {}, 'Para descargar otro mapa, mantén presionado su nombre y elige «Descargar enlace».'), ...missing] : []),
-      el('p', { className: 'credit' }, 'Versión 3. Mapas de snesmaps.com. Posiciones de sm_disassembly. Salas de ', el('a', { href: 'https://github.com/vg-json-data/sm-json-data', target: '_blank', rel: 'noopener' }, 'sm-json-data'), ' (CC BY 4.0), adaptadas.'));
+      el('p', { className: 'credit' }, 'Versión 4. Mapas de snesmaps.com. Posiciones de sm_disassembly. Salas de ', el('a', { href: 'https://github.com/vg-json-data/sm-json-data', target: '_blank', rel: 'noopener' }, 'sm-json-data'), ' (CC BY 4.0), adaptadas.'));
   },
 };
 document.querySelectorAll('[data-open]').forEach((b) => { b.onclick = () => sheets[b.dataset.open](); });
@@ -480,6 +487,7 @@ async function keepAwake() {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && 'wakeLock' in navigator) keepAwake(); });
 
 /* ---------- importar ---------- */
+$('welcomeBack').onclick = () => { $('welcome').hidden = true; };
 $('dlMain').href = SITE + KNOWN[0].file;
 document.querySelectorAll('[data-pick]').forEach((b) => { b.onclick = () => $('file').click(); });
 $('tanks').append(...Array.from({ length: 14 }, () => el('i')));
@@ -536,9 +544,8 @@ function openMap(m) {
 async function start() {
   const maps = await listMaps(db), last = store.get('last', '');
   const m = maps.find((x) => x.id === last) || maps[0];
-  if (m) { openMap(m); return; }
-  clearTiles(); map = null; loadGuide();
-  $('hud').hidden = $('dock').hidden = true; $('welcome').hidden = false;
+  openMap(m || SCHEMA);
+  if (!m && !store.get('hello', false)) { store.set('hello', true); toast('Toca Buscar para encontrar cualquier objeto', 5000); }
 }
 // Dibujo propio al estilo de un mapa de pausa.
 const CELLS = ['......#######...#####...', '....###.....#####.......', '..###..##......#........', '..#....##..######..###..', '..###......#....####.#..', '....#####..#..###....#..', '........####..#..#####..', '..............####......'];
@@ -554,7 +561,7 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   const had = !!navigator.serviceWorker.controller;
   let fresh = false;
   // Con una versión nueva, recarga sola; nunca en medio de una importación o con un panel abierto.
-  const apply = () => { if (fresh && $('busy').hidden && $('sheet').hidden) location.reload(); };
+  const apply = () => { if (fresh && $('busy').hidden && $('welcome').hidden && $('sheet').hidden) location.reload(); };
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) { fresh = true; apply(); } });
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { apply(); reg.update().catch(() => {}); } });
@@ -562,4 +569,4 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
 }
 resize();
 openDb().then((d) => { db = d; if ('wakeLock' in navigator) keepAwake(); return start(); })
-  .catch((e) => { console.error(e); $('welcome').hidden = false; toast('El navegador bloqueó el almacenamiento. Sal del modo incógnito.', 8000); });
+  .catch((e) => { console.error(e); if (!map) openMap(SCHEMA); toast('El navegador bloqueó el almacenamiento: el mapa funciona, pero no puedes cargar imágenes.', 6000); });
