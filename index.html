@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mapa Zebes</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05070f">
+<meta name="description" content="Visor táctil y sin conexión para los mapas grandes de Super Metroid.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="map" tabindex="0" aria-label="Mapa. Arrastra para moverte y pellizca para acercar."></canvas>
+
+<div id="hud" hidden>
+  <div class="where"><strong id="mapName"></strong><span id="zoneName"></span></div>
+  <canvas id="mini" aria-label="Minimapa: toca para saltar"></canvas>
+</div>
+
+<nav id="dock" hidden>
+  <button data-open="zones" id="btnZones"><svg viewBox="0 0 24 24"><path d="M3 4h8v6H3zM13 4h8v10h-8zM3 12h8v8H3zM13 16h8v4h-8z"/></svg>Zonas</button>
+  <button id="btnHere"><svg viewBox="0 0 24 24"><path d="M12 3v5M12 16v5M3 12h5M16 12h5"/><circle cx="12" cy="12" r="2"/></svg>Estoy aquí</button>
+  <button data-open="pins"><svg viewBox="0 0 24 24"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.2"/></svg>Marcas</button>
+  <button data-open="maps"><svg viewBox="0 0 24 24"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/></svg>Mapas</button>
+</nav>
+
+<section id="welcome" hidden>
+  <svg class="cells" viewBox="0 0 24 14" aria-hidden="true"><g id="cells"></g></svg>
+  <h1>Zebes, en la palma de la mano</h1>
+  <p>El mapa original es una sola imagen enorme que ahoga al teléfono. Aquí se corta en trozos una vez y después se mueve fluido, incluso sin internet.</p>
+  <ol>
+    <li><b>Descarga el mapa.</b> Mantén presionado este enlace y elige «Descargar enlace». Pesa 14 MB.
+      <a class="btn ghost" id="dlMain" target="_blank" rel="noopener">Mapa completo (PNG)</a></li>
+    <li><b>Ábrelo aquí.</b> Búscalo en Archivos o Descargas.
+      <button class="btn" data-pick>Elegir el PNG</button></li>
+  </ol>
+  <p class="credit">Mapa de <a href="https://www.snesmaps.com/maps/SuperMetroid/SuperMetroidMapSelect.html" target="_blank" rel="noopener">snesmaps.com</a>. El archivo no sale de tu teléfono.</p>
+</section>
+
+<section id="busy" hidden role="status">
+  <p id="busyText">Cortando el mapa</p>
+  <div class="tanks" id="tanks"></div>
+  <p class="credit">Solo pasa una vez. Deja esta pantalla abierta.</p>
+</section>
+
+<div id="scrim" hidden></div>
+<section id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+  <header><h2 id="sheetTitle"></h2><button id="sheetClose" aria-label="Cerrar">✕</button></header>
+  <div id="sheetBody"></div>
+</section>
+<div id="toast" role="status" hidden></div>
+<input type="file" id="file" accept=".png,image/png" hidden>
+<script src="db.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
