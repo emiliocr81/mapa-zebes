@@ -422,7 +422,7 @@ const sheets = {
       el('button', { className: 'btn', onclick() { $('file').click(); } }, 'Agregar un PNG'),
       ...('wakeLock' in navigator ? [el('label', { className: 'toggle' }, 'Mantener la pantalla encendida', wake)] : []),
       ...(missing.length ? [el('p', {}, 'Para descargar otro mapa, mantén presionado su nombre y elige «Descargar enlace».'), ...missing] : []),
-      el('p', { className: 'credit' }, 'Mapas de snesmaps.com. Posiciones de sm_disassembly. Salas de ', el('a', { href: 'https://github.com/vg-json-data/sm-json-data', target: '_blank', rel: 'noopener' }, 'sm-json-data'), ' (CC BY 4.0), adaptadas.'));
+      el('p', { className: 'credit' }, 'Versión 3. Mapas de snesmaps.com. Posiciones de sm_disassembly. Salas de ', el('a', { href: 'https://github.com/vg-json-data/sm-json-data', target: '_blank', rel: 'noopener' }, 'sm-json-data'), ' (CC BY 4.0), adaptadas.'));
   },
 };
 document.querySelectorAll('[data-open]').forEach((b) => { b.onclick = () => sheets[b.dataset.open](); });
@@ -550,7 +550,16 @@ CELLS.forEach((r, y) => [...r].forEach((c, x) => {
   $('cells').append(n);
 }));
 addEventListener('resize', resize);
-if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  const had = !!navigator.serviceWorker.controller;
+  let fresh = false;
+  // Con una versión nueva, recarga sola; nunca en medio de una importación o con un panel abierto.
+  const apply = () => { if (fresh && $('busy').hidden && $('sheet').hidden) location.reload(); };
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) { fresh = true; apply(); } });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { apply(); reg.update().catch(() => {}); } });
+  }).catch(() => {});
+}
 resize();
 openDb().then((d) => { db = d; if ('wakeLock' in navigator) keepAwake(); return start(); })
   .catch((e) => { console.error(e); $('welcome').hidden = false; toast('El navegador bloqueó el almacenamiento. Sal del modo incógnito.', 8000); });

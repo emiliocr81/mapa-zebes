@@ -1,8 +1,8 @@
 // Red primero, copia guardada si no hay conexión.
-const CACHE = 'mapa-zebes-v2';
+const CACHE = 'mapa-zebes-v3';
 const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'data.js', 'guide.js', 'db.js', 'worker.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys()
@@ -11,7 +11,8 @@ self.addEventListener('activate', (e) => {
 });
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
-  e.respondWith(fetch(e.request).then((r) => {
+  // no-cache: pregunta siempre si hay una versión nueva en vez de usar la copia de 10 minutos.
+  e.respondWith(fetch(e.request.url, { cache: 'no-cache' }).then((r) => {
     if (r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
     return r;
   }).catch(() => caches.match(e.request, { ignoreSearch: true })));

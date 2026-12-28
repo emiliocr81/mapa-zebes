@@ -252,6 +252,7 @@ function fitRoute() {
 
 /* ---------- buscador ---------- */
 function openSearch() {
+  if (!guideOn()) { needFullMap(); return; }
   const list = el('div'), count = el('p', { className: 'count', role: 'status' });
   const chips = el('div', { className: 'chips' });
   const input = el('input', { type: 'search', value: filter.q, placeholder: 'Misiles, hielo, Maridia…', 'aria-label': 'Buscar objeto, sala o zona', enterKeyHint: 'search', autocomplete: 'off' });
@@ -283,9 +284,16 @@ function openSearch() {
     el('label', { className: 'toggle' }, 'Mostrar objetos en el mapa', show), count, list);
   $('sheet').classList.add('tall');
 }
+async function needFullMap() {
+  const full = (await listMaps(db)).find((m) => m.id === 'zebes');
+  if (full) { openMap(full); openSearch(); return; }
+  openSheet('Buscar necesita el mapa completo',
+    el('p', {}, (map ? 'Ahora tienes abierto «' + map.name + '» (' + map.w + ' × ' + map.h + '). ' : '') + 'Los objetos están ubicados sobre el mapa completo de Zebes, de 16896 × 14336. Mantén presionado el enlace, elige «Descargar enlace» y después ábrelo aquí.'),
+    el('a', { className: 'btn ghost', href: SITE + KNOWN[0].file, target: '_blank', rel: 'noopener' }, 'Mapa completo (PNG, 14 MB)'),
+    el('button', { className: 'btn', onclick() { $('file').click(); } }, 'Elegir el PNG'));
+}
 function loadGuide() {
   got = new Set(store.get('got', [])); showItems = store.get('showItems', true); solved = null;
-  $('btnFind').hidden = !guideOn();
   target = guideOn() ? items.find((i) => i.id === store.get('target', null)) || null : null;
   route = target ? buildRoute(target) : null;
   renderGuide();
