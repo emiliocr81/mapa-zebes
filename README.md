@@ -14,6 +14,10 @@ Gestos: arrastrar, pellizcar, doble toque para acercar, doble toque y deslizar p
 
 Necesita Chrome reciente o iOS 16.4 o posterior.
 
+## Buscar objetos
+
+En el mapa completo, «Buscar» lista los 100 objetos del juego. Al elegir uno, la app va al punto exacto, dibuja una ruta por puertas desde «Estoy aquí» (o desde la nave) y explica los pasos. La ruta no sabe qué mejoras tienes.
+
 ## Desarrollo
 
 Sin dependencias ni compilación. Debe servirse por HTTP:
@@ -21,5 +25,13 @@ Sin dependencias ni compilación. Debe servirse por HTTP:
     python -m http.server 8765
 
 `test/make-png.mjs` genera imágenes de prueba, por ejemplo `node test/make-png.mjs test/big.png 16896 14336`.
+
+`data.js` se genera con `tools/build-data.py`.
+
+## Créditos
+
+- Posiciones de objetos y puertas: [sm_disassembly](https://github.com/InsaneFirebat/sm_disassembly), basado en los registros de P.JBoy (0BSD).
+- Nombres y forma de las salas: [sm-json-data](https://github.com/vg-json-data/sm-json-data), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Convertidos a coordenadas del mapa.
+- Mapas: [snesmaps.com](https://www.snesmaps.com/).
 
 Este repositorio no incluye mapas ni gráficos del juego. Proyecto de fan sin relación con Nintendo ni con snesmaps.com.

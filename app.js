@@ -139,12 +139,12 @@ function frame(now) {
   dirty = false;
   if (!map) return;
   if (anim && !anim(now)) anim = null;
-  draw(); drawMini(); label();
+  draw(now); drawMini(); label();
   if (anim) redraw();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => map && store.set('view:' + map.id, view), 400);
 }
-function draw() {
+function draw(now) {
   const W = canvas.width, H = canvas.height, z = view.s * dpr;
   ctx.fillStyle = '#05070f'; ctx.fillRect(0, 0, W, H);
   const ox = W / 2 - view.x * z, oy = H / 2 - view.y * z;
@@ -170,6 +170,7 @@ function draw() {
   const topKey = tileKey(map.id, map.top, 0, 0);
   if (!cache.has(topKey)) wanted.unshift(topKey);
   pump();
+  drawRoute(); drawItems(now);
   for (const p of pins) drawPin(p);
 }
 function drawAncestor(L, tx, ty, X, Y, zl) {
@@ -302,6 +303,8 @@ function up(e) {
     }
     const hit = pins.findLast((p) => { const q = toScreen(p.x, p.y); return Math.hypot(q.x - e.clientX, q.y - e.clientY) < 24; });
     if (hit) { editPin(hit, false); return; }
+    const it = itemAt(e.clientX, e.clientY);
+    if (it) { selectItem(it, false); return; }
     lastTap = { t: e.timeStamp, x: e.clientX, y: e.clientY };
   } else if (done.mode === 'pan' && e.timeStamp - done.t < 60 && Math.hypot(done.vx, done.vy) > 0.15 && !calm.matches) {
     const cap = Math.min(1, 3 / Math.hypot(done.vx, done.vy)); // px/ms
@@ -356,6 +359,7 @@ function el(tag, props = {}, ...kids) {
   return n;
 }
 function openSheet(title, ...kids) {
+  $('sheet').classList.remove('tall');
   if ($('sheet').hidden) backFocus = document.activeElement;
   $('toast').hidden = true;
   $('sheetTitle').textContent = title;
@@ -417,7 +421,8 @@ const sheets = {
     openSheet('Mapas', ...rows,
       el('button', { className: 'btn', onclick() { $('file').click(); } }, 'Agregar un PNG'),
       ...('wakeLock' in navigator ? [el('label', { className: 'toggle' }, 'Mantener la pantalla encendida', wake)] : []),
-      ...(missing.length ? [el('p', {}, 'Para descargar otro mapa, mantén presionado su nombre y elige «Descargar enlace».'), ...missing] : []));
+      ...(missing.length ? [el('p', {}, 'Para descargar otro mapa, mantén presionado su nombre y elige «Descargar enlace».'), ...missing] : []),
+      el('p', { className: 'credit' }, 'Mapas de snesmaps.com. Posiciones de sm_disassembly. Salas de ', el('a', { href: 'https://github.com/vg-json-data/sm-json-data', target: '_blank', rel: 'noopener' }, 'sm-json-data'), ' (CC BY 4.0), adaptadas.'));
   },
 };
 document.querySelectorAll('[data-open]').forEach((b) => { b.onclick = () => sheets[b.dataset.open](); });
@@ -437,12 +442,13 @@ function confirmDelete(m) {
 }
 
 /* ---------- marcas ---------- */
-const savePins = () => { store.set('pins:' + map.id, pins); redraw(); };
+const savePins = () => { store.set('pins:' + map.id, pins); refreshRoute(); redraw(); };
 function setHere(x, y) {
   const old = pins.find((p) => p.kind === 'here');
   if (old) { old.x = x; old.y = y; } else pins.push({ x, y, kind: 'here', note: '' });
   savePins();
 }
+$('btnFind').onclick = openSearch;
 $('btnHere').onclick = () => { setHere(view.x, view.y); toast('Posición guardada'); };
 function editPin(pin, isNew) {
   const kinds = el('fieldset', { className: 'kinds' });
@@ -523,6 +529,7 @@ function openMap(m) {
   view = store.get('view:' + m.id, null) || { x: m.w / 2, y: m.h / 2, s: fitScale() };
   $('mapName').textContent = m.name;
   $('btnZones').hidden = m.id !== 'zebes';
+  loadGuide();
   $('welcome').hidden = true; $('hud').hidden = $('dock').hidden = false;
   resize();
 }
@@ -530,7 +537,7 @@ async function start() {
   const maps = await listMaps(db), last = store.get('last', '');
   const m = maps.find((x) => x.id === last) || maps[0];
   if (m) { openMap(m); return; }
-  clearTiles(); map = null;
+  clearTiles(); map = null; loadGuide();
   $('hud').hidden = $('dock').hidden = true; $('welcome').hidden = false;
 }
 // Dibujo propio al estilo de un mapa de pausa.
